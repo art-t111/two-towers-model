@@ -1,0 +1,33 @@
+[project]
+name = "two-towers-model"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Artyom Tolstov",email = "artem.tolstov.066@mail.ru"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy (>=2.5.4,<3.0.0)",
+    "polars (>=2.1.0,<3.0.0)",
+    "pandas (>=3.1.0,<4.0.0)",
+    "scikit-learn (>=1.9.1,<2.0.0)",
+    "torch (>=2.15.0,<3.0.0)",
+    "matplotlib (>=3.11.2,<4.0.0)",
+    "seaborn (>=0.13.2,<0.14.0)",
+    "datasets (>=5.1.0,<6.0.0)",
+    "transformers (>=5.22.1,<6.0.0)",
+    "dotenv (>=0.9.9,<0.10.0)"
+]
+
+[tool.poetry]
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "ipykernel (>=7.4.0,<8.0.0)"
+]
