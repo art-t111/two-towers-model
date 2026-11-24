@@ -1,8 +1,8 @@
-
-from torch import nn
 import torch
-from transformers import AutoModel
 import torch.nn.functional as F
+from torch import nn
+from transformers import AutoModel
+
 
 class Tower(nn.Module):
     def __init__(self, hf_model_name: str):
@@ -16,8 +16,9 @@ class Tower(nn.Module):
     ):
         return self.bert(
             input_ids=input_ids,
-            attention_mask=attention_mask
+            attention_mask=attention_mask,
         )
+
 
 class TwoTowerModel(nn.Module):
     def __init__(
@@ -25,9 +26,12 @@ class TwoTowerModel(nn.Module):
         query_tower: nn.Module,
         product_tower: nn.Module,
         pooling_strategy: str,
-        loss: nn.Module
+        loss: nn.Module,
     ):
         super().__init__()
+        if pooling_strategy not in ('mean', 'cls'):
+            raise ValueError(f"Unsupported pooling strategy: {pooling_strategy!r}. Use 'mean' or 'cls'.")
+
         self.query_tower = query_tower
         self.product_tower = product_tower
         self.pooling = pooling_strategy
@@ -42,25 +46,25 @@ class TwoTowerModel(nn.Module):
             mask = attention_mask.unsqueeze(-1)
             count = mask.sum(dim=1).clamp(min=1)
             value = (tensor * mask).sum(dim=1)
-            return value / count 
-        
-        if self.pooling == 'cls':
-            return tensor[:, 0]
+            return value / count
+
+        return tensor[:, 0]
 
     def forward(
         self,
-        query_input_ids,
-        query_attention_mask,
-        product_input_ids,
-        product_attention_mask,
-        labels
-    ):
+        query_input_ids: torch.Tensor,
+        query_attention_mask: torch.Tensor,
+        product_input_ids: torch.Tensor,
+        product_attention_mask: torch.Tensor,
+        labels: torch.Tensor,
+    ) -> dict[str, torch.Tensor]:
+        """Score every query against every product and pass the label tensor to the configured loss."""
         query_output = self.query_tower(query_input_ids, query_attention_mask)
-        product_output = self.query_tower(product_input_ids, product_attention_mask)
+        product_output = self.product_tower(product_input_ids, product_attention_mask)
 
         query_emb = self._pooling(
             query_output.last_hidden_state,
-            query_attention_mask
+            query_attention_mask,
         )
         product_emb = self._pooling(
             product_output.last_hidden_state,
@@ -70,8 +74,8 @@ class TwoTowerModel(nn.Module):
         query_norm = F.normalize(query_emb, dim=-1)
         product_norm = F.normalize(product_emb, dim=-1)
 
-        # similarities =  query_norm @ product_norm.T ???
+        similarities = query_norm @ product_norm.T
         return {
-            'loss': self.loss(similarities , labels),
-            'logits': similarities
+            'loss': self.loss(similarities, labels),
+            'logits': similarities,
         }
