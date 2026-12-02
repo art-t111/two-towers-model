@@ -1,12 +1,13 @@
 import torch
 import torch.nn.functional as F
 from torch import nn
+
 from transformers import AutoModel
 
-
 class Tower(nn.Module):
-    def __init__(self, hf_model_name: str):
+    def __init__(self, config: dict):
         super().__init__()
+        hf_model_name = config['hf_model_name']
         self.bert = AutoModel.from_pretrained(hf_model_name)
 
     def forward(
@@ -23,19 +24,16 @@ class Tower(nn.Module):
 class TwoTowerModel(nn.Module):
     def __init__(
         self,
-        query_tower: nn.Module,
-        product_tower: nn.Module,
-        pooling_strategy: str,
-        loss: nn.Module,
+        model_config: dict,
     ):
         super().__init__()
-        if pooling_strategy not in ('mean', 'cls'):
-            raise ValueError(f"Unsupported pooling strategy: {pooling_strategy!r}. Use 'mean' or 'cls'.")
+        
+        self.query_tower = Tower(model_config['query_tower'])
+        self.product_tower = Tower(model_config['product_tower'])
 
-        self.query_tower = query_tower
-        self.product_tower = product_tower
-        self.pooling = pooling_strategy
-        self.loss = loss
+        self.pooling = model_config['pooling_strategy']
+        if self.pooling not in ('mean', 'cls'):
+            raise ValueError(f"Unsupported pooling strategy: {self.pooling!r}. Use 'mean' or 'cls'.")
 
     def _pooling(
         self,
@@ -56,9 +54,7 @@ class TwoTowerModel(nn.Module):
         query_attention_mask: torch.Tensor,
         product_input_ids: torch.Tensor,
         product_attention_mask: torch.Tensor,
-        labels: torch.Tensor,
-    ) -> dict[str, torch.Tensor]:
-        """Score every query against every product and pass the label tensor to the configured loss."""
+    ) -> torch.Tensor:
         query_output = self.query_tower(query_input_ids, query_attention_mask)
         product_output = self.product_tower(product_input_ids, product_attention_mask)
 
@@ -74,8 +70,7 @@ class TwoTowerModel(nn.Module):
         query_norm = F.normalize(query_emb, dim=-1)
         product_norm = F.normalize(product_emb, dim=-1)
 
-        similarities = query_norm @ product_norm.T
-        return {
-            'loss': self.loss(similarities, labels),
-            'logits': similarities,
-        }
+        return (query_norm * product_norm).sum(
+            dim=-1,
+            keepdim=True,
+        )
