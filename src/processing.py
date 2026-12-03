@@ -3,14 +3,14 @@ import polars as pl
 from functools import reduce
 from typing import Literal
 
-class Dataloader():
+class DataLoader():
     def __init__(self, dataset_config: dict) -> None:
         self.dataset_config = dataset_config
         self.filter_config = dataset_config['filters']
 
     def load_split_lazy(
         self,
-        split: Literal['trian', 'test']
+        split: Literal['train', 'test']
     ) -> pl.LazyFrame:
         return pl.scan_parquet(
             self.dataset_config[split]
