@@ -22,7 +22,7 @@ class QueryBatchSampler:
             batch = []
 
             for j in q_perm[i : i + self.batch_size]:
-                query = self.unique_queries[j.item()]
+                query = self.unique_queries[int(j.item())]
                 batch.extend(self.index[query])
 
             yield batch

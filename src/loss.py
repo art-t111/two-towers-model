@@ -7,14 +7,20 @@ class ListwiseSoftmaxLoss(nn.Module):
         super().__init__()
         self.temperature = temperature
 
-    def forward(self, scores, labels):
-        unique_ids = scores[:, 0].unique()
+    def forward(
+        self,
+        similarities: torch.Tensor,
+        labels: torch.Tensor,
+        query_flags: torch.Tensor,
+    ) -> torch.Tensor:
+        similarities = similarities.reshape(-1)
+        query_flags = query_flags.reshape(-1)
         labels = labels.reshape(-1)
         loss = []
 
-        for query in unique_ids:
-            mask = scores[:, 0] == query 
-            query_sims = scores[mask, 1]
+        for flag in query_flags.unique():
+            mask = query_flags == flag
+            query_sims = similarities[mask]
             query_labels = labels[mask]
 
             if query_labels.sum() == 0:

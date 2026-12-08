@@ -1,40 +1,24 @@
-import torch
 from torch import nn
-
+from torch.optim import Optimizer
 from torch.utils.data import DataLoader
-from torch.utils.data import Sampler
+
+from src.trainer import Trainer
 
 
-
-
-
-
-QueryBatchSampler
-
-
-
-
-
-
-
-similarities = model(
-    query_input_ids,
-    query_attention_mask,
-    product_input_ids,
-    product_attention_mask,
-)
-
-_, query_flags = torch.unique(
-    query_input_ids,
-    dim=0,
-    return_inverse=True,
-)
-
-loss_input = torch.cat(
-    (query_flags.unsqueeze(1).float(), similarities),
-    dim=1,
-)
-
-loss = criterion(loss_input, labels)
-loss.backward()
-optimizer.step()
+def run_experiment(
+    model: nn.Module,
+    train_loader: DataLoader,
+    eval_loader: DataLoader,
+    optimizer: Optimizer,
+    criterion: nn.Module,
+    *,
+    num_epochs: int = 1,
+) -> None:
+    trainer = Trainer(
+        model=model,
+        train_loader=train_loader,
+        eval_loader=eval_loader,
+        optimizer=optimizer,
+        loss=criterion,
+    )
+    trainer.train(num_epochs=num_epochs)
